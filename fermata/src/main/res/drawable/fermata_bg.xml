@@ -4,7 +4,7 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
     <gradient
-        android:endColor="#4E6AA2"
-        android:startColor="#1C1B1F"
+        android:endColor="#5B3CA8"
+        android:startColor="#14162B"
         android:type="linear" />
 </shape>
