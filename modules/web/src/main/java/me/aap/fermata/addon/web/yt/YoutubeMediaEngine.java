@@ -55,6 +55,7 @@ class YoutubeMediaEngine implements MediaEngine, OverlayMenu.SelectionHandler {
 	private final YoutubeItem prev;
 	private final YoutubeItem end;
 	private YoutubeItem current;
+	private String qualityUrl;
 	private boolean ignorePause;
 
 	public YoutubeMediaEngine(YoutubeWebView web, MainActivityDelegate a) {
@@ -73,6 +74,13 @@ class YoutubeMediaEngine implements MediaEngine, OverlayMenu.SelectionHandler {
 	}
 
 	void playing(String url) {
+		// A video reopened paused while something else is playing (e.g. music in Fermata): leave that
+		// playback alone and only pause the video, which then plays when it's started from the page
+		if (web.isReopeningPaused() && cb.isPlaying() && (cb.getEngine() != this)) {
+			web.videoPlaying();
+			return;
+		}
+
 		if (BuildConfig.AUTO && web.getAddon().skipAd()) {
 			web.loadUrl("javascript:\n" +
 					"if (document.querySelectorAll('.ad-showing').length > 0) {\n" +
@@ -83,16 +91,34 @@ class YoutubeMediaEngine implements MediaEngine, OverlayMenu.SelectionHandler {
 
 		if (url.startsWith("blob:")) url = url.substring(5);
 		current = new Current(url);
+		if (!web.getAddon().autoHighestQuality()) {
+			qualityUrl = null;
+		} else if (!url.isEmpty() && !url.equals(qualityUrl)) {
+			qualityUrl = url;
+			web.setHighestVideoQuality();
+		}
 		cb.setEngine(this);
 		cb.onEngineStarted(this);
+		web.videoPlaying();
 	}
 
 	void ended() {
 		current = end;
+		qualityUrl = null;
 		cb.onEngineEnded(this);
 	}
 
+	YoutubeWebView getWebView() {
+		return web;
+	}
+
+	void pageRemoved() {
+		if (cb.getEngine() == this) cb.onStop();
+	}
+
 	void paused() {
+		// Only this page's playback: the video may be paused while another engine is playing
+		if (cb.getEngine() != this) return;
 		ignorePause = true;
 		cb.onPause();
 		ignorePause = false;
@@ -123,6 +149,7 @@ class YoutubeMediaEngine implements MediaEngine, OverlayMenu.SelectionHandler {
 	public void stop() {
 		if ((current == null) || (current == end)) return;
 		current = null;
+		qualityUrl = null;
 		web.stop();
 	}
 

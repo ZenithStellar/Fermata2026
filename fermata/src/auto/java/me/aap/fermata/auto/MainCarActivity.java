@@ -80,8 +80,7 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 
 	@Override
 	protected void attachBaseContext(Context base) {
-		MainActivityDelegate.attachBaseContext(base);
-		super.attachBaseContext(base);
+		super.attachBaseContext(MainActivityDelegate.attachBaseContext(base));
 	}
 
 	@Override
@@ -121,6 +120,12 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 	public void onResume() {
 		super.onResume();
 		getActivityDelegate().onSuccess(MainActivityDelegate::onActivityResume);
+	}
+
+	@Override
+	public void onStop() {
+		super.onStop();
+		getActivityDelegate().onSuccess(d -> d.getMediaSessionCallback().onCarScreenLeft());
 	}
 
 	@Override
