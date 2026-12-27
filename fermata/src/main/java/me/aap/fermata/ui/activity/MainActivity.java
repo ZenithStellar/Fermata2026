@@ -206,7 +206,9 @@ public class MainActivity extends SplitCompatActivityBase
 			}, 1, MINUTES);
 		}
 
-		String reqUrl = "https://api.github.com/repos/AndreyPavlenko/Fermata/releases/latest";
+		// Update checks go to this fork's releases; the stock app downloads would
+		// replace our fork's package. Assets must be named *-arm64.apk / *-arm.apk.
+		String reqUrl = "https://api.github.com/repos/ZenithStellar/Fermata2026/releases/latest";
 		HttpConnection.connect(o -> o.url(reqUrl), (resp, err) -> {
 			if (err != null) {
 				Log.e(err, "Failed to check updates");
@@ -227,7 +229,18 @@ public class MainActivity extends SplitCompatActivityBase
 					int idx = tag.indexOf('(');
 					if (idx != -1) tag = tag.substring(0, idx);
 
-					if (NaturalOrderComparator.compareNatural(BuildConfig.VERSION_NAME, tag.trim()) < 0) {
+					// Compare base numeric versions only ('2.0.3'), ignoring the
+					// leading 'v' and build suffixes ('-cb2b413', '-fermata2026'),
+					// so a fork build is never reported as older than its own base.
+					String t = tag.trim();
+					if (t.startsWith("v")) t = t.substring(1);
+					int te = 0;
+					while (te < t.length() && (Character.isDigit(t.charAt(te)) || t.charAt(te) == '.')) te++;
+					String appV = BuildConfig.VERSION_NAME;
+					int ae = 0;
+					while (ae < appV.length() && (Character.isDigit(appV.charAt(ae)) || appV.charAt(ae) == '.')) ae++;
+
+					if (NaturalOrderComparator.compareNatural(appV.substring(0, ae), t.substring(0, te)) < 0) {
 						Log.i("New version is available: ", res[0]);
 						JSONArray assets = json.getJSONArray("assets");
 						String ext = "armeabi".equals(Build.SUPPORTED_ABIS[0]) ? "-arm.apk" : "-arm64.apk";
